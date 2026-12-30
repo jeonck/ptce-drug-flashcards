@@ -201,6 +201,19 @@ function flip(){
 }
 let currentUtt = null;  // keep reference: mobile Chrome GCs utterances mid-speech
 function speakMsg(t){ const el = $('speakmsg'); if (el) el.textContent = t; }
+// iPhone silent switch mutes speech unless the page is in a "playback" audio session
+let silentClip = null;
+function preferPlaybackAudio(){
+  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    if (!silentClip){
+      // 0.05s of silence: 8 kHz, 8-bit mono WAV
+      silentClip = new Audio('data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACA' + 'gICA'.repeat(133));
+    }
+    silentClip.play().catch(() => {});
+  } catch (e) {}
+}
 function speak(text){
   if (!('speechSynthesis' in window)){
     speakMsg('이 앱 안의 브라우저는 발음 듣기를 지원하지 않아. Chrome이나 Safari에서 열어줘.');
@@ -232,6 +245,7 @@ function speak(text){
   currentUtt = null;
   if (synth.speaking || synth.pending) synth.cancel();
   if (synth.paused) synth.resume();
+  preferPlaybackAudio();
   say(true);
 }
 function grade(q){
