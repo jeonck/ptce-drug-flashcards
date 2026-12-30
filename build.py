@@ -7,6 +7,11 @@ src = os.path.join(here, "..", "medical-prep", "drug-flashcards.csv")
 rows = list(csv.DictReader(open(src, encoding="utf-8-sig")))
 data = [{"id": i, "g": r["generic"], "b": r["brand"], "c": r["class_ko"],
          "u": r["use_ko"], "cat": r["category"]} for i, r in enumerate(rows)]
+# Memorization content: name-ending table, traps, look-alike pairs, one hook per card
+tips = json.load(open(os.path.join(here, "tips.json"), encoding="utf-8"))
+missing = [d["g"] for d in data if d["g"] not in tips["hooks"]]
+if missing:
+    print("no hook in tips.json:", ", ".join(missing))
 
 template = r"""<!DOCTYPE html>
 <html lang="ko">
@@ -57,12 +62,38 @@ box-shadow:0 6px 22px rgba(0,0,0,.07);user-select:none}
 .foot{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .foot button{flex:1}
 kbd{background:var(--line);border-radius:4px;padding:1px 6px;font-size:12px}
-.patterns{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:10px 0;font-size:13.5px}
-.patterns div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:3px 0}
-.patterns b{color:var(--accent);white-space:nowrap}
-.patterns span{color:var(--muted);text-align:right}
-@media(max-width:480px){.patterns{grid-template-columns:1fr}}
-.tip{background:var(--bg);border-radius:10px;padding:10px 12px;margin:8px 0}
+mark{background:none;color:var(--accent);font-weight:800}
+.hint.on{color:var(--ink);font-size:15px;line-height:1.6}
+.hint.on div+div{margin-top:4px}
+.notes:empty{display:none}
+#more .note{background:var(--card);border:1px solid var(--line)}
+.notes{width:100%;margin-top:16px;text-align:left;font-size:14.5px;line-height:1.55}
+.note{background:var(--bg);border-radius:10px;padding:9px 12px;margin-top:8px}
+.note small{display:block;color:var(--muted);font-size:12px;font-weight:700}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--bg);border-radius:12px;padding:4px;margin:12px 0}
+.tabs button{border:0;background:none;padding:10px 2px;font-size:13.5px;color:var(--muted);white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.lead{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.panel .lead p{flex:1;margin:0}
+.lead button{white-space:nowrap}
+.lead button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--card)}
+details{border-top:1px solid var(--line)}
+summary{padding:12px 0;font-weight:700;font-size:15px;cursor:pointer}
+summary span{color:var(--muted);font-weight:400;font-size:13px;margin-left:4px}
+.row{padding:10px 0;border-top:1px dashed var(--line)}
+.row .top{display:flex;gap:12px;align-items:baseline}
+.row .key{color:var(--accent);font-weight:800;font-size:15px;flex:0 0 116px;overflow-wrap:anywhere}
+.row .val{flex:1}
+.row .sub2{color:var(--muted);font-size:13px;margin-top:2px}
+.quiz .row{cursor:pointer}
+.quiz .row:not(.open) .val>*{visibility:hidden}
+.quiz .row:not(.open) .val{background:var(--bg);border-radius:8px;position:relative}
+.quiz .row:not(.open) .val::after{content:"눌러서 확인";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.two div{background:var(--bg);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}
+.two span{display:block;color:var(--muted);font-size:13px}
+.steps{margin:0;padding-left:20px}
+.steps li{margin:10px 0}
 .hintbtn{margin-top:10px}
 </style>
 </head>
@@ -103,44 +134,19 @@ kbd{background:var(--line);border-radius:4px;padding:1px 6px;font-size:12px}
   <button class="g-good" data-q="4">알아<small id="iv-good"></small></button>
   <button class="g-easy" data-q="5">쉬워<small id="iv-easy"></small></button>
 </div>
+<div class="notes" id="more"></div>
 <div class="bar"><i id="barfill"></i></div>
 <p class="sub" id="queueinfo" style="text-align:center"></p>
 
-<div class="panel">
-<h2>암기 노하우 — 이름 끝만 봐도 계열이 보인다</h2>
-<p>약 성분명은 아무렇게나 지은 게 아니야. <b>접미사(끝부분)가 약의 계열</b>을 알려줘. 패턴 20개만 외우면 처음 보는 약도 계열과 용도를 추측할 수 있어. 카드 앞면에서 막히면 <b>힌트 버튼</b>을 눌러봐.</p>
-<div class="patterns">
-<div><b>-olol</b><span>베타차단제 · 혈압/심장</span></div>
-<div><b>-pril</b><span>ACE 억제제 · 혈압</span></div>
-<div><b>-sartan</b><span>ARB · 혈압</span></div>
-<div><b>-dipine</b><span>칼슘채널차단제 · 혈압</span></div>
-<div><b>-zosin</b><span>알파차단제 · 혈압/전립선</span></div>
-<div><b>-statin</b><span>콜레스테롤</span></div>
-<div><b>-xaban</b><span>항응고제 · 혈전</span></div>
-<div><b>-prazole</b><span>PPI · 위산 억제</span></div>
-<div><b>-tidine</b><span>H2 차단제 · 위산</span></div>
-<div><b>-setron</b><span>구토 억제</span></div>
-<div><b>-cillin</b><span>페니실린 항생제</span></div>
-<div><b>cef-</b><span>세팔로스포린 항생제</span></div>
-<div><b>-mycin</b><span>마크로라이드 항생제</span></div>
-<div><b>-cycline</b><span>테트라사이클린 항생제</span></div>
-<div><b>-floxacin</b><span>퀴놀론 항생제</span></div>
-<div><b>-azole</b><span>항진균제</span></div>
-<div><b>-vir</b><span>항바이러스제</span></div>
-<div><b>-gliptin</b><span>DPP-4 · 당뇨</span></div>
-<div><b>-gliflozin</b><span>SGLT2 · 당뇨</span></div>
-<div><b>-glitazone</b><span>당뇨</span></div>
-<div><b>-glutide</b><span>GLP-1 · 당뇨</span></div>
-<div><b>-pam / -lam</b><span>벤조디아제핀 · 불안</span></div>
-<div><b>-triptan</b><span>편두통</span></div>
-<div><b>-lukast</b><span>천식·알레르기</span></div>
-<div><b>-dronate</b><span>골다공증</span></div>
-<div><b>-afil</b><span>발기부전</span></div>
+<div class="panel" id="tips">
+<h2>암기 노하우</h2>
+<div class="tabs" role="tablist">
+  <button role="tab" data-t="how">외우는 법</button>
+  <button role="tab" data-t="stems">끝말 표</button>
+  <button role="tab" data-t="traps">함정</button>
+  <button role="tab" data-t="pairs">헷갈리는 쌍</button>
 </div>
-<div class="tip"><b>노하우 1 — 패턴 먼저, 이름은 나중.</b> 카드를 보면 전체 이름을 외우려 하지 말고 끝부분부터 읽어. "metopr<b>olol</b> → 베타차단제 → 혈압약"처럼 계열을 먼저 떠올리면 상품명도 따라와.</div>
-<div class="tip"><b>노하우 2 — 소리 내어 말하기.</b> 눈으로만 보면 안 남아. 발음 듣기를 누르고 따라 말한 뒤, 상품명·계열·용도를 입으로 말하고 뒤집어. 현장에서 약 이름을 듣고 알아듣는 훈련도 같이 돼.</div>
-<div class="tip"><b>노하우 3 — 헷갈리는 쌍은 붙여서.</b> hydr<b>alazine</b> vs hydr<b>oxyzine</b>처럼 비슷하게 생긴 이름(LASA)은 시험 단골이야. 틀린 카드는 "몰라"로 눌러서 10분 뒤 다시 만나게 해.</div>
-<div class="tip"><b>노하우 4 — 채점은 솔직하게.</b> 힌트를 봤거나 머뭇거렸으면 "어려워", 몰랐으면 "몰라". 과장하면 복습 간격이 길어져서 진짜로 잊어버려.</div>
+<div id="tipbody" role="tabpanel"></div>
 </div>
 
 <div class="panel">
@@ -161,6 +167,7 @@ kbd{background:var(--line);border-radius:4px;padding:1px 6px;font-size:12px}
 
 <script>
 const DATA = __DATA__;
+const TIPS = __TIPS__;
 const KEY = 'ptce-drug-srs-v1';
 const DAY = 86400000;
 let store = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -177,7 +184,8 @@ function state(id){ return store.cards[id] || null; }
 function buildQueue(){
   const cat = $('cat').value, limit = +$('newlimit').value;
   const now = Date.now(), log = dayLog();
-  const pool = DATA.filter(d => cat === '전체' || d.cat === cat);
+  const pool = DATA.filter(d => cat === '전체' || d.cat === cat)
+    .filter(d => $('dir').value === 'g2b' || d.b !== '—');  // no brand name to show on the front
   const due = pool.filter(d => { const s = state(d.id); return s && s.due <= now; })
                   .sort((a,b) => state(a.id).due - state(b.id).due);
   let fresh = pool.filter(d => !state(d.id));
@@ -209,10 +217,79 @@ function intervalFor(s, q){
 }
 function fmtIv(d){ return d === 0 ? '10분 뒤' : d < 30 ? d + '일 뒤' : Math.round(d/30*10)/10 + '개월 뒤'; }
 
+// ---- memorization tips (tips.json) ----
+const STEMS = TIPS.stems.flatMap(x => x.items).map(x => ({...x, rx: new RegExp(x.re, 'i')}));
+const stemOf = g => STEMS.find(x => x.rx.test(g)) || null;
+const byName = Object.fromEntries(DATA.map(d => [d.g, d]));
+const bold = t => t.replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>');
+function markStem(g){ const x = stemOf(g); return x ? g.replace(x.rx, '<mark>$&</mark>') : g; }
+const className = d => d.c.replace(/ \([a-z]*-[a-z]*\)$/, '');  // the ending is shown separately
+const initial = t => '<b>' + t.slice(0, 2) + '…</b>';
+// Each step gives a little more, so recall still does the work
+function hintSteps(d, dir){
+  const x = stemOf(d.g);
+  if (dir === 'b2g') return ['용도는 <b>' + d.u + '</b>', '계열은 <b>' + className(d) + '</b>', '성분명은 ' + initial(d.g)];
+  return x
+    ? ['끝말을 봐. <b>' + x.s + '</b>는 어떤 계열이었지?', '<b>' + x.k + '</b> · ' + x.cue, '상품명은 ' + (d.b === '—' ? '따로 없어' : initial(d.b))]
+    : ['용도는 <b>' + d.u + '</b>', '상품명은 ' + (d.b === '—' ? '따로 없어' : initial(d.b))];
+}
+function notesFor(d){
+  const box = (t, h) => '<div class="note"><small>' + t + '</small>' + h + '</div>';
+  const hook = TIPS.hooks[d.g] ? '<div class="notes">' + box('🔗 이름 고리', bold(TIPS.hooks[d.g])) + '</div>' : '';
+  let h = '';
+  const x = stemOf(d.g), trap = TIPS.traps.find(t => t.g.includes(d.g));
+  if (x){
+    const kin = DATA.filter(o => o.id !== d.id && stemOf(o.g) === x).map(o => o.g);
+    h += box('🧩 끝말 ' + x.s, x.cue + (kin.length ? '<br>같은 끝말: ' + kin.join(', ') : ''));
+  }
+  if (trap) h += box('🪤 끝말 함정', trap.looks + ' 아니야. ' + trap.why + '.');
+  TIPS.pairs.forEach(p => {
+    const i = p[0][0] === d.g ? 0 : p[1][0] === d.g ? 1 : -1;
+    if (i >= 0) h += box('👀 헷갈리지 마', '<b>' + p[1-i][1] + '</b>(' + p[1-i][2] + ')와 다른 약. ' + p[2]);
+  });
+  return {hook, more: h};  // hook goes on the card, the rest below the grade buttons so they stay in reach
+}
+let tipTab = 'how', quiz = false;
+function renderTips(){
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tipTab));
+  const lead = t => '<div class="lead"><p>' + t + '</p><button id="quiz" aria-pressed="' + quiz + '">' + (quiz ? '답 보이기' : '답 가리기') + '</button></div>';
+  const row = (k, v, sub) => '<div class="row"><div class="top"><div class="key">' + k + '</div><div class="val"><div>' + v + '</div><div class="sub2">' + sub + '</div></div></div></div>';
+  let h = '';
+  if (tipTab === 'how') h =
+    '<ol class="steps"><li><b>끝말부터 외워.</b> 하루에 끝말 표 한 묶음이면 돼. 답을 가리고 말해 봐.</li>' +
+    '<li><b>카드는 끝말 → 계열 → 용도 → 상품명 순서로 떠올려.</b> 예: metopro<mark>lol</mark> → 베타차단제 → 혈압 → Lopressor.</li>' +
+    '<li><b>상품명은 이름 고리로 걸어.</b> 카드를 뒤집으면 한 줄로 나와. 예: <mark>Lo</mark> + <mark>pressor</mark>, 혈압을 낮춘다.</li>' +
+    '<li><b>막히면 힌트를 한 칸씩만 열어.</b> 힌트를 봤으면 "어려워", 그래도 몰랐으면 "몰라"를 눌러.</li></ol>' +
+    '<p>이름 고리는 기억을 돕는 연상이야. 실제 어원과 다를 수 있어.</p>';
+  if (tipTab === 'stems') h = lead('이름 끝을 보면 계열이 보여.') + TIPS.stems.map((x, i) =>
+    '<details' + (i ? '' : ' open') + '><summary>' + x.group + '<span>' + x.items.length + '개</span></summary>' + x.items.map(y => {
+      const ex = DATA.filter(d => (stemOf(d.g) || {}).s === y.s).slice(0, 3).map(d => d.g);
+      return row(y.s, '<b>' + y.k + '</b> · ' + y.u, y.cue + '<br>예: ' + ex.join(', '));
+    }).join('') + '</details>').join('');
+  if (tipTab === 'traps') h = lead('끝말만 믿으면 틀리는 약이야.') + TIPS.traps.map(t =>
+    row(t.g.join('<br>'), '<b>' + t.real + '</b>', t.looks + ' 아니야. ' + t.why + '.')).join('');
+  if (tipTab === 'pairs') h = '<p>미국 FDA·ISMP가 혼동 주의로 꼽은 이름 가운데 이 카드에 나오는 쌍이야. 대문자가 구별할 부분이야.</p>' + TIPS.pairs.map(p =>
+    '<div class="row"><div class="two">' + [0, 1].map(i => '<div><b>' + p[i][1] + '</b><span>' + p[i][2] + '</span></div>').join('') +
+    '</div><div class="sub2">' + p[2] + '</div></div>').join('');
+  $('tipbody').innerHTML = h;
+  $('tipbody').classList.toggle('quiz', quiz && (tipTab === 'stems' || tipTab === 'traps'));
+  if ($('quiz')) $('quiz').onclick = () => {
+    const open = [...document.querySelectorAll('#tipbody details')].map(d => d.open);
+    quiz = !quiz; renderTips();
+    document.querySelectorAll('#tipbody details').forEach((d, i) => d.open = open[i]);
+  };
+}
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tipTab = b.dataset.t; renderTips(); });
+$('tipbody').addEventListener('click', e => {
+  const r = e.target.closest('.row');
+  if (r && $('tipbody').classList.contains('quiz')) r.classList.toggle('open');
+});
+
 function render(){
   buildQueue();
   cur = queue[0] || null;
   flipped = false;
+  $('more').innerHTML = '';
   const card = $('card');
   document.querySelectorAll('#grades button').forEach(b => b.disabled = !cur);
   if (!cur){
@@ -227,15 +304,21 @@ function render(){
     '<div class="front">' + front + '</div>' +
     '<button class="speak" id="speak">🔊 발음 듣기</button>' +
     '<div class="speakmsg" id="speakmsg" role="status"></div>' +
-    '<button class="hintbtn" id="hintbtn">💡 힌트 — 접미사 패턴</button>' +
-    '<div class="hint" id="hinttext">상품명·계열·용도를 소리 내어 말한 뒤 눌러서 확인</div>';
+    '<button class="hintbtn" id="hintbtn"></button>' +
+    '<div class="hint" id="hinttext">' + (dir === 'g2b' ? '끝말 → ' : '') + '계열 → 용도 → ' + (dir === 'g2b' ? '상품명' : '성분명') + ' 순서로 말해 보고 눌러서 확인</div>';
   $('speak').onclick = e => { e.stopPropagation(); speak(cur.g); };
+  const steps = hintSteps(cur, dir);
+  let shown = 0;
+  const label = () => { $('hintbtn').textContent = '💡 힌트 ' + (shown ? '하나 더 ' : '') + '(' + shown + '/' + steps.length + ')'; };
+  label();
   $('hintbtn').onclick = e => {
     e.stopPropagation();
-    const m = cur.c.match(/\(([^)]+)\)/);
-    $('hinttext').innerHTML = m
-      ? '끝부분 <b>' + m[1] + '</b> 패턴이야. 이 패턴이 어떤 계열인지 떠올려봐.'
-      : '이 약은 접미사 패턴이 없어. 카테고리(' + cur.cat + ')에서 용도를 추측해봐.';
+    if (shown < steps.length) shown++;
+    if (dir === 'g2b') card.querySelector('.front').innerHTML = markStem(cur.g);
+    $('hinttext').className = 'hint on';
+    $('hinttext').innerHTML = steps.slice(0, shown).map(t => '<div>' + t + '</div>').join('');
+    label();
+    $('hintbtn').hidden = shown === steps.length;
   };
   const s = state(cur.id);
   $('iv-hard').textContent = fmtIv(intervalFor(s,3));
@@ -248,11 +331,13 @@ function flip(){
   const dir = $('dir').value;
   const front = dir === 'g2b' ? cur.g : cur.b;
   const answer = dir === 'g2b' ? cur.b : cur.g;
+  const notes = notesFor(cur);
   $('card').innerHTML = '<div class="cat">' + cur.cat + '</div>' +
-    '<div class="back"><b>' + answer + '</b><br><span class="cls">' + cur.c + '</span><br>' + cur.u + '</div>' +
+    '<div class="back"><b>' + (answer === '—' ? '성분명으로 불러' : dir === 'b2g' ? markStem(answer) : answer) + '</b><br><span class="cls">' + className(cur) + '</span><br>' + cur.u + '</div>' +
     '<button class="speak" id="speak">🔊 발음 듣기</button>' +
     '<div class="speakmsg" id="speakmsg" role="status"></div>' +
-    '<div class="hint">' + front + ' — 얼마나 잘 알았어?</div>';
+    '<div class="hint">' + (dir === 'g2b' ? markStem(front) : front) + ' — 얼마나 잘 알았어?</div>' + notes.hook;
+  $('more').innerHTML = notes.more;
   $('speak').onclick = e => { e.stopPropagation(); speak(cur.g); };
 }
 let currentUtt = null;  // keep reference: mobile Chrome GCs utterances mid-speech
@@ -363,12 +448,13 @@ function grade(q){
 $('card').onclick = () => { if (!flipped) flip(); };
 document.querySelectorAll('#grades button').forEach(b => b.onclick = () => grade(+b.dataset.q));
 document.addEventListener('keydown', e => {
-  if (e.code === 'Space'){ e.preventDefault(); if (!flipped) flip(); }
+  if (e.code === 'Space'){ if (e.target.closest('button,select,summary')) return; e.preventDefault(); if (!flipped) flip(); }
   if (flipped && ['1','2','3','4'].includes(e.key)) grade([0,3,4,5][+e.key-1]);
 });
 const cats = ['전체', ...new Set(DATA.map(d => d.cat))];
 $('cat').innerHTML = cats.map(c => '<option>' + c + '</option>').join('');
 ['cat','dir','newlimit'].forEach(id => $(id).onchange = render);
+renderTips();
 $('export').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(store)], {type:'application/json'}));
@@ -387,6 +473,7 @@ render();
 """
 
 html = template.replace("__DATA__", json.dumps(data, ensure_ascii=False))
+html = html.replace("__TIPS__", json.dumps(tips, ensure_ascii=False))
 with open(os.path.join(here, "index.html"), "w", encoding="utf-8") as f:
     f.write(html)
 print("cards:", len(data), "bytes:", len(html.encode()))
