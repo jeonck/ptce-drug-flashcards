@@ -214,16 +214,27 @@ function preferPlaybackAudio(){
     silentClip.play().catch(() => {});
   } catch (e) {}
 }
+// Same speaker as jeonck/talk (assets/js/practice.js, TTS.pick): keep the order in sync
+const VOICE_ORDER = ['Google US English', 'Samantha', 'Microsoft Aria', 'Microsoft Jenny', 'Alex', 'Karen', 'Daniel'];
+function pickVoice(){
+  const en = (speechSynthesis.getVoices() || []).filter(v => /^en(-|_)/i.test(v.lang || ''));
+  for (const name of VOICE_ORDER){
+    const v = en.find(v => (v.name || '').startsWith(name));
+    if (v) return v;
+  }
+  return en.find(v => /^en(-|_)US/i.test(v.lang)) || en[0] || null;
+}
+if ('speechSynthesis' in window) speechSynthesis.getVoices();  // start loading the list before the first tap
 function speak(text){
   if (!('speechSynthesis' in window)){
     speakMsg('이 앱 안의 브라우저는 발음 듣기를 지원하지 않아. Chrome이나 Safari에서 열어줘.');
     return;
   }
   const synth = window.speechSynthesis;
-  const say = retry => {
+  const say = (voice, retry) => {
     const u = new SpeechSynthesisUtterance(text.replace(/\//g, ' '));
-    // Only set lang, not voice: mobile voice lists include voices that are not installed
-    u.lang = 'en-US'; u.rate = 0.85;
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : 'en-US'; u.rate = 0.85;
     currentUtt = u;
     const timer = setTimeout(() => {
       if (currentUtt === u) speakMsg('소리가 시작되지 않아. 휴대폰 설정에서 영어 음성(TTS)이 설치돼 있는지 확인해줘.');
@@ -235,7 +246,9 @@ function speak(text){
       if (currentUtt !== u) return;  // replaced by a newer tap
       currentUtt = null;
       // cancel() below can also drop the utterance queued right after it
-      if (retry && (e.error === 'canceled' || e.error === 'interrupted')) say(false);
+      if (retry && (e.error === 'canceled' || e.error === 'interrupted')) say(voice, false);
+      // the list can include voices that are not installed: fall back to the default one
+      else if (voice) say(null, false);
       else speakMsg('발음을 재생하지 못했어 (' + e.error + '). Chrome이나 Safari에서 다시 시도해줘.');
     };
     synth.speak(u);
@@ -246,7 +259,7 @@ function speak(text){
   if (synth.speaking || synth.pending) synth.cancel();
   if (synth.paused) synth.resume();
   preferPlaybackAudio();
-  say(true);
+  say(pickVoice(), true);
 }
 function grade(q){
   if (!cur || !flipped) return;
