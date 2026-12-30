@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PTCE 약 이름 플래시카드 — 간격 반복 학습</title>
+<meta name="description" content="에빙하우스 망각곡선 기반 간격 반복(SM-2)으로 PTCE 상위 처방약 200개의 성분명·상품명·계열·용도를 외우는 웹앱">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1a202c;--muted:#718096;--accent:#2b6cb0;--line:#e2e8f0}
+@media(prefers-color-scheme:dark){:root{--bg:#171923;--card:#232733;--ink:#edf2f7;--muted:#a0aec0;--accent:#63b3ed;--line:#2d3748}}
+*{box-sizing:border-box}
+body{font-family:-apple-system,'Segoe UI','Malgun Gothic',sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:20px 16px 48px}
+.wrap{max-width:600px;margin:0 auto}
+h1{font-size:21px;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 16px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:20px}
+.stat span{font-size:12px;color:var(--muted)}
+.controls{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+select,button{font-size:14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 12px;cursor:pointer}
+select{flex:1;min-width:140px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;min-height:280px;
+display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 24px;cursor:pointer;text-align:center;
+box-shadow:0 6px 22px rgba(0,0,0,.07);user-select:none}
+.cat{font-size:13px;color:var(--accent);font-weight:700;margin-bottom:12px}
+.front{font-size:36px;font-weight:800;line-height:1.25;word-break:break-word}
+.back{font-size:23px;line-height:1.75}
+.back .cls{color:var(--accent);font-weight:700}
+.hint{color:var(--muted);font-size:13px;margin-top:18px}
+.speak{margin-top:14px}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.grades button{padding:13px 4px;font-weight:700;border:0;color:#fff}
+.grades small{display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px}
+.g-again{background:#c53030}.g-hard{background:#dd6b20}.g-good{background:#2f855a}.g-easy{background:#2b6cb0}
+.grades button:disabled{opacity:.35;cursor:default}
+.done{text-align:center;padding:40px 20px}
+.done .big{font-size:44px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:22px;font-size:14px;line-height:1.65}
+.panel h2{font-size:16px;margin:0 0 8px}
+.panel p{margin:6px 0;color:var(--muted)}
+.panel b{color:var(--ink)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.foot{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.foot button{flex:1}
+kbd{background:var(--line);border-radius:4px;padding:1px 6px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>PTCE 약 이름 플래시카드</h1>
+<p class="sub">에빙하우스 망각곡선 기반 간격 반복(SM-2). 잊어버리기 직전에 다시 보여줘서 최소 반복으로 장기기억에 넣는 방식이야. 진행 상황은 이 브라우저에 저장돼.</p>
+
+<div class="stats">
+  <div class="stat"><b id="s-due">–</b><span>오늘 복습</span></div>
+  <div class="stat"><b id="s-new">–</b><span>새 카드</span></div>
+  <div class="stat"><b id="s-done">–</b><span>오늘 완료</span></div>
+  <div class="stat"><b id="s-master">–</b><span>숙달 (21일+)</span></div>
+</div>
+
+<div class="controls">
+  <select id="cat" aria-label="카테고리"></select>
+  <select id="dir" aria-label="방향">
+    <option value="g2b">성분명 → 상품명</option>
+    <option value="b2g">상품명 → 성분명</option>
+  </select>
+  <select id="newlimit" aria-label="하루 새 카드">
+    <option value="10">새 카드 하루 10개</option>
+    <option value="25" selected>새 카드 하루 25개</option>
+    <option value="50">새 카드 하루 50개</option>
+    <option value="9999">새 카드 제한 없음</option>
+  </select>
+</div>
+
+<div class="card" id="card"></div>
+<div class="grades" id="grades">
+  <button class="g-again" data-q="0">몰라<small>10분 뒤</small></button>
+  <button class="g-hard" data-q="3">어려워<small id="iv-hard"></small></button>
+  <button class="g-good" data-q="4">알아<small id="iv-good"></small></button>
+  <button class="g-easy" data-q="5">쉬워<small id="iv-easy"></small></button>
+</div>
+<div class="bar"><i id="barfill"></i></div>
+<p class="sub" id="queueinfo" style="text-align:center"></p>
+
+<div class="panel">
+<h2>망각곡선과 복습 간격</h2>
+<p>에빙하우스 실험에서 사람은 배운 뒤 <b>1시간 뒤 약 56%, 하루 뒤 약 66%, 한 달 뒤 약 79%</b>를 잊어. 그런데 잊기 직전에 한 번 복습하면 곡선이 완만해져서, 다음 복습까지 버티는 기간이 길어져.</p>
+<p>이 앱은 그 원리를 SM-2 알고리즘으로 구현했어. 맞히면 간격이 <b>1일 → 6일 → 그다음부터는 카드별 난이도 계수만큼</b> 늘어나고, 틀리면 처음부터 다시 시작해. 그래서 잘 아는 카드는 한 달에 한 번, 어려운 카드만 자주 보게 돼.</p>
+<p>사용법: 카드를 보고 상품명·계열·용도를 <b>소리 내어</b> 말한 뒤 눌러서 확인하고, 솔직하게 채점해. 과장해서 "쉬워"를 누르면 간격이 너무 길어져서 오히려 잊어버려. 키보드 <kbd>Space</kbd> 뒤집기, <kbd>1</kbd>~<kbd>4</kbd> 채점.</p>
+</div>
+
+<div class="foot">
+  <button id="export">진행 상황 내보내기</button>
+  <button id="import">가져오기</button>
+  <button id="reset">초기화</button>
+  <input type="file" id="importfile" accept=".json" hidden>
+</div>
+</div>
+
+<script>
+const DATA = [{"id": 0, "g": "lisinopril", "b": "Zestril", "c": "ACE 억제제 (-pril)", "u": "고혈압·심부전", "cat": "심혈관"}, {"id": 1, "g": "enalapril", "b": "Vasotec", "c": "ACE 억제제 (-pril)", "u": "고혈압·심부전", "cat": "심혈관"}, {"id": 2, "g": "benazepril", "b": "Lotensin", "c": "ACE 억제제 (-pril)", "u": "고혈압", "cat": "심혈관"}, {"id": 3, "g": "ramipril", "b": "Altace", "c": "ACE 억제제 (-pril)", "u": "고혈압·심혈관 보호", "cat": "심혈관"}, {"id": 4, "g": "losartan", "b": "Cozaar", "c": "ARB (-sartan)", "u": "고혈압", "cat": "심혈관"}, {"id": 5, "g": "valsartan", "b": "Diovan", "c": "ARB (-sartan)", "u": "고혈압·심부전", "cat": "심혈관"}, {"id": 6, "g": "olmesartan", "b": "Benicar", "c": "ARB (-sartan)", "u": "고혈압", "cat": "심혈관"}, {"id": 7, "g": "irbesartan", "b": "Avapro", "c": "ARB (-sartan)", "u": "고혈압·당뇨성 신병증", "cat": "심혈관"}, {"id": 8, "g": "amlodipine", "b": "Norvasc", "c": "칼슘채널차단제 (-dipine)", "u": "고혈압·협심증", "cat": "심혈관"}, {"id": 9, "g": "nifedipine", "b": "Procardia", "c": "칼슘채널차단제 (-dipine)", "u": "고혈압·협심증", "cat": "심혈관"}, {"id": 10, "g": "diltiazem", "b": "Cardizem", "c": "칼슘채널차단제", "u": "고혈압·부정맥", "cat": "심혈관"}, {"id": 11, "g": "verapamil", "b": "Calan", "c": "칼슘채널차단제", "u": "고혈압·부정맥", "cat": "심혈관"}, {"id": 12, "g": "metoprolol", "b": "Lopressor / Toprol XL", "c": "베타차단제 (-olol)", "u": "고혈압·심부전", "cat": "심혈관"}, {"id": 13, "g": "atenolol", "b": "Tenormin", "c": "베타차단제 (-olol)", "u": "고혈압", "cat": "심혈관"}, {"id": 14, "g": "carvedilol", "b": "Coreg", "c": "베타차단제 (-olol)", "u": "심부전·고혈압", "cat": "심혈관"}, {"id": 15, "g": "propranolol", "b": "Inderal", "c": "베타차단제 (-olol)", "u": "고혈압·편두통 예방", "cat": "심혈관"}, {"id": 16, "g": "labetalol", "b": "Trandate", "c": "베타차단제 (-olol)", "u": "고혈압", "cat": "심혈관"}, {"id": 17, "g": "hydrochlorothiazide", "b": "Microzide", "c": "티아지드 이뇨제 (-thiazide)", "u": "고혈압", "cat": "심혈관"}, {"id": 18, "g": "chlorthalidone", "b": "Hygroton", "c": "티아지드계 이뇨제", "u": "고혈압", "cat": "심혈관"}, {"id": 19, "g": "furosemide", "b": "Lasix", "c": "루프 이뇨제", "u": "부종·심부전", "cat": "심혈관"}, {"id": 20, "g": "bumetanide", "b": "Bumex", "c": "루프 이뇨제", "u": "부종·심부전", "cat": "심혈관"}, {"id": 21, "g": "spironolactone", "b": "Aldactone", "c": "칼륨보존 이뇨제", "u": "심부전·고혈압", "cat": "심혈관"}, {"id": 22, "g": "clonidine", "b": "Catapres", "c": "알파2 작용제", "u": "고혈압", "cat": "심혈관"}, {"id": 23, "g": "hydralazine", "b": "Apresoline", "c": "혈관확장제", "u": "고혈압·심부전", "cat": "심혈관"}, {"id": 24, "g": "doxazosin", "b": "Cardura", "c": "알파차단제 (-zosin)", "u": "고혈압·전립선비대", "cat": "심혈관"}, {"id": 25, "g": "terazosin", "b": "Hytrin", "c": "알파차단제 (-zosin)", "u": "전립선비대·고혈압", "cat": "심혈관"}, {"id": 26, "g": "prazosin", "b": "Minipress", "c": "알파차단제 (-zosin)", "u": "고혈압", "cat": "심혈관"}, {"id": 27, "g": "digoxin", "b": "Lanoxin", "c": "강심배당체", "u": "심부전·심방세동", "cat": "심혈관"}, {"id": 28, "g": "amiodarone", "b": "Cordarone / Pacerone", "c": "항부정맥제", "u": "부정맥", "cat": "심혈관"}, {"id": 29, "g": "flecainide", "b": "Tambocor", "c": "항부정맥제", "u": "부정맥", "cat": "심혈관"}, {"id": 30, "g": "nitroglycerin", "b": "Nitrostat", "c": "질산염", "u": "협심증 발작", "cat": "심혈관"}, {"id": 31, "g": "isosorbide mononitrate", "b": "Imdur", "c": "질산염", "u": "협심증 예방", "cat": "심혈관"}, {"id": 32, "g": "ranolazine", "b": "Ranexa", "c": "항협심증제", "u": "만성 협심증", "cat": "심혈관"}, {"id": 33, "g": "atorvastatin", "b": "Lipitor", "c": "스타틴 (-statin)", "u": "콜레스테롤", "cat": "지질"}, {"id": 34, "g": "rosuvastatin", "b": "Crestor", "c": "스타틴 (-statin)", "u": "콜레스테롤", "cat": "지질"}, {"id": 35, "g": "simvastatin", "b": "Zocor", "c": "스타틴 (-statin)", "u": "콜레스테롤", "cat": "지질"}, {"id": 36, "g": "pravastatin", "b": "Pravachol", "c": "스타틴 (-statin)", "u": "콜레스테롤", "cat": "지질"}, {"id": 37, "g": "ezetimibe", "b": "Zetia", "c": "콜레스테롤 흡수억제제", "u": "콜레스테롤", "cat": "지질"}, {"id": 38, "g": "fenofibrate", "b": "Tricor", "c": "피브레이트", "u": "중성지방", "cat": "지질"}, {"id": 39, "g": "gemfibrozil", "b": "Lopid", "c": "피브레이트", "u": "중성지방", "cat": "지질"}, {"id": 40, "g": "warfarin", "b": "Coumadin", "c": "항응고제 (비타민K 길항)", "u": "혈전 예방", "cat": "항응고"}, {"id": 41, "g": "apixaban", "b": "Eliquis", "c": "항응고제 (-xaban)", "u": "심방세동 혈전 예방", "cat": "항응고"}, {"id": 42, "g": "rivaroxaban", "b": "Xarelto", "c": "항응고제 (-xaban)", "u": "혈전 치료·예방", "cat": "항응고"}, {"id": 43, "g": "dabigatran", "b": "Pradaxa", "c": "항응고제", "u": "심방세동 혈전 예방", "cat": "항응고"}, {"id": 44, "g": "enoxaparin", "b": "Lovenox", "c": "저분자량 헤파린", "u": "혈전 치료·예방 (주사)", "cat": "항응고"}, {"id": 45, "g": "clopidogrel", "b": "Plavix", "c": "항혈소판제", "u": "심근경색·뇌졸중 예방", "cat": "항응고"}, {"id": 46, "g": "aspirin", "b": "Bayer", "c": "항혈소판제·NSAID", "u": "혈전 예방·진통", "cat": "항응고"}, {"id": 47, "g": "metformin", "b": "Glucophage", "c": "비구아니드", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 48, "g": "glipizide", "b": "Glucotrol", "c": "설포닐우레아", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 49, "g": "glyburide", "b": "DiaBeta", "c": "설포닐우레아", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 50, "g": "glimepiride", "b": "Amaryl", "c": "설포닐우레아", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 51, "g": "sitagliptin", "b": "Januvia", "c": "DPP-4 억제제 (-gliptin)", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 52, "g": "linagliptin", "b": "Tradjenta", "c": "DPP-4 억제제 (-gliptin)", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 53, "g": "empagliflozin", "b": "Jardiance", "c": "SGLT2 억제제 (-gliflozin)", "u": "제2형 당뇨·심부전", "cat": "당뇨"}, {"id": 54, "g": "dapagliflozin", "b": "Farxiga", "c": "SGLT2 억제제 (-gliflozin)", "u": "제2형 당뇨·심부전", "cat": "당뇨"}, {"id": 55, "g": "canagliflozin", "b": "Invokana", "c": "SGLT2 억제제 (-gliflozin)", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 56, "g": "pioglitazone", "b": "Actos", "c": "티아졸리딘디온 (-glitazone)", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 57, "g": "insulin glargine", "b": "Lantus", "c": "장시간형 인슐린", "u": "당뇨", "cat": "당뇨"}, {"id": 58, "g": "insulin aspart", "b": "NovoLog", "c": "초속효성 인슐린", "u": "당뇨 (식사 시)", "cat": "당뇨"}, {"id": 59, "g": "insulin lispro", "b": "Humalog", "c": "초속효성 인슐린", "u": "당뇨 (식사 시)", "cat": "당뇨"}, {"id": 60, "g": "semaglutide", "b": "Ozempic", "c": "GLP-1 작용제 (-glutide)", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 61, "g": "dulaglutide", "b": "Trulicity", "c": "GLP-1 작용제 (-glutide)", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 62, "g": "liraglutide", "b": "Victoza", "c": "GLP-1 작용제 (-glutide)", "u": "제2형 당뇨", "cat": "당뇨"}, {"id": 63, "g": "levothyroxine", "b": "Synthroid", "c": "갑상선호르몬", "u": "갑상선기능저하", "cat": "호르몬"}, {"id": 64, "g": "liothyronine", "b": "Cytomel", "c": "갑상선호르몬 (T3)", "u": "갑상선기능저하", "cat": "호르몬"}, {"id": 65, "g": "methimazole", "b": "Tapazole", "c": "항갑상선제", "u": "갑상선기능항진", "cat": "호르몬"}, {"id": 66, "g": "estradiol", "b": "Estrace", "c": "에스트로겐", "u": "폐경 증상", "cat": "호르몬"}, {"id": 67, "g": "medroxyprogesterone", "b": "Provera", "c": "프로게스틴", "u": "무월경·자궁출혈", "cat": "호르몬"}, {"id": 68, "g": "omeprazole", "b": "Prilosec", "c": "PPI (-prazole)", "u": "역류성 식도염·궤양", "cat": "위장관"}, {"id": 69, "g": "pantoprazole", "b": "Protonix", "c": "PPI (-prazole)", "u": "역류성 식도염·궤양", "cat": "위장관"}, {"id": 70, "g": "esomeprazole", "b": "Nexium", "c": "PPI (-prazole)", "u": "역류성 식도염", "cat": "위장관"}, {"id": 71, "g": "lansoprazole", "b": "Prevacid", "c": "PPI (-prazole)", "u": "역류성 식도염·궤양", "cat": "위장관"}, {"id": 72, "g": "famotidine", "b": "Pepcid", "c": "H2 차단제 (-tidine)", "u": "위산 과다·궤양", "cat": "위장관"}, {"id": 73, "g": "sucralfate", "b": "Carafate", "c": "점막보호제", "u": "궤양", "cat": "위장관"}, {"id": 74, "g": "ondansetron", "b": "Zofran", "c": "항구토제 (-setron)", "u": "구역·구토", "cat": "위장관"}, {"id": 75, "g": "metoclopramide", "b": "Reglan", "c": "위장관 운동촉진제", "u": "구역·위마비", "cat": "위장관"}, {"id": 76, "g": "promethazine", "b": "Phenergan", "c": "항구토·항히스타민", "u": "구역·구토", "cat": "위장관"}, {"id": 77, "g": "dicyclomine", "b": "Bentyl", "c": "항콜린제", "u": "과민성대장 경련", "cat": "위장관"}, {"id": 78, "g": "loperamide", "b": "Imodium", "c": "지사제", "u": "설사", "cat": "위장관"}, {"id": 79, "g": "docusate", "b": "Colace", "c": "변연화제", "u": "변비", "cat": "위장관"}, {"id": 80, "g": "polyethylene glycol", "b": "MiraLAX", "c": "삼투성 하제", "u": "변비", "cat": "위장관"}, {"id": 81, "g": "acetaminophen", "b": "Tylenol", "c": "해열진통제", "u": "통증·발열", "cat": "진통"}, {"id": 82, "g": "ibuprofen", "b": "Advil / Motrin", "c": "NSAID (-profen)", "u": "통증·염증", "cat": "진통"}, {"id": 83, "g": "naproxen", "b": "Aleve", "c": "NSAID", "u": "통증·염증", "cat": "진통"}, {"id": 84, "g": "diclofenac", "b": "Voltaren", "c": "NSAID", "u": "관절염 통증", "cat": "진통"}, {"id": 85, "g": "celecoxib", "b": "Celebrex", "c": "COX-2 억제제 (-coxib)", "u": "관절염 통증", "cat": "진통"}, {"id": 86, "g": "meloxicam", "b": "Mobic", "c": "NSAID (-oxicam)", "u": "관절염 통증", "cat": "진통"}, {"id": 87, "g": "tramadol", "b": "Ultram", "c": "오피오이드계 진통제", "u": "중등도 통증", "cat": "진통"}, {"id": 88, "g": "hydrocodone/acetaminophen", "b": "Norco / Vicodin", "c": "오피오이드 복합제", "u": "중등도~중증 통증", "cat": "진통"}, {"id": 89, "g": "oxycodone", "b": "OxyContin / Roxicodone", "c": "오피오이드", "u": "중증 통증", "cat": "진통"}, {"id": 90, "g": "morphine", "b": "MS Contin", "c": "오피오이드", "u": "중증 통증", "cat": "진통"}, {"id": 91, "g": "codeine", "b": "—", "c": "오피오이드", "u": "통증·기침", "cat": "진통"}, {"id": 92, "g": "fentanyl", "b": "Duragesic", "c": "오피오이드", "u": "중증 만성 통증 (패치)", "cat": "진통"}, {"id": 93, "g": "gabapentin", "b": "Neurontin", "c": "항경련·신경통제", "u": "신경통·발작", "cat": "진통"}, {"id": 94, "g": "pregabalin", "b": "Lyrica", "c": "신경통제", "u": "신경통·섬유근육통", "cat": "진통"}, {"id": 95, "g": "cyclobenzaprine", "b": "Flexeril", "c": "근이완제", "u": "근육 경련", "cat": "진통"}, {"id": 96, "g": "methocarbamol", "b": "Robaxin", "c": "근이완제", "u": "근육 경련", "cat": "진통"}, {"id": 97, "g": "tizanidine", "b": "Zanaflex", "c": "근이완제", "u": "근육 경직", "cat": "진통"}, {"id": 98, "g": "baclofen", "b": "Lioresal", "c": "근이완제", "u": "근육 경직", "cat": "진통"}, {"id": 99, "g": "allopurinol", "b": "Zyloprim", "c": "요산생성 억제제", "u": "통풍 예방", "cat": "진통"}, {"id": 100, "g": "colchicine", "b": "Colcrys", "c": "항염증제", "u": "급성 통풍", "cat": "진통"}, {"id": 101, "g": "amoxicillin", "b": "Amoxil", "c": "페니실린계 (-cillin)", "u": "세균 감염", "cat": "항생제"}, {"id": 102, "g": "amoxicillin/clavulanate", "b": "Augmentin", "c": "페니실린계 복합제", "u": "세균 감염", "cat": "항생제"}, {"id": 103, "g": "penicillin V", "b": "—", "c": "페니실린계 (-cillin)", "u": "세균 감염", "cat": "항생제"}, {"id": 104, "g": "cephalexin", "b": "Keflex", "c": "세팔로스포린 (cef-)", "u": "피부·요로 감염", "cat": "항생제"}, {"id": 105, "g": "cefdinir", "b": "Omnicef", "c": "세팔로스포린 (cef-)", "u": "호흡기 감염", "cat": "항생제"}, {"id": 106, "g": "ceftriaxone", "b": "Rocephin", "c": "세팔로스포린 (cef-)", "u": "중증 감염 (주사)", "cat": "항생제"}, {"id": 107, "g": "azithromycin", "b": "Zithromax", "c": "마크로라이드 (-mycin)", "u": "호흡기 감염", "cat": "항생제"}, {"id": 108, "g": "clarithromycin", "b": "Biaxin", "c": "마크로라이드 (-mycin)", "u": "호흡기 감염", "cat": "항생제"}, {"id": 109, "g": "doxycycline", "b": "Vibramycin", "c": "테트라사이클린 (-cycline)", "u": "여드름·감염", "cat": "항생제"}, {"id": 110, "g": "minocycline", "b": "Minocin", "c": "테트라사이클린 (-cycline)", "u": "여드름", "cat": "항생제"}, {"id": 111, "g": "tetracycline", "b": "Sumycin", "c": "테트라사이클린 (-cycline)", "u": "세균 감염", "cat": "항생제"}, {"id": 112, "g": "ciprofloxacin", "b": "Cipro", "c": "퀴놀론 (-floxacin)", "u": "요로 감염", "cat": "항생제"}, {"id": 113, "g": "levofloxacin", "b": "Levaquin", "c": "퀴놀론 (-floxacin)", "u": "호흡기·요로 감염", "cat": "항생제"}, {"id": 114, "g": "metronidazole", "b": "Flagyl", "c": "항혐기성·항원충제", "u": "혐기성 감염", "cat": "항생제"}, {"id": 115, "g": "sulfamethoxazole/trimethoprim", "b": "Bactrim", "c": "설폰아미드 복합제", "u": "요로 감염", "cat": "항생제"}, {"id": 116, "g": "nitrofurantoin", "b": "Macrobid", "c": "요로 항생제", "u": "방광염", "cat": "항생제"}, {"id": 117, "g": "clindamycin", "b": "Cleocin", "c": "린코사미드", "u": "피부·치과 감염", "cat": "항생제"}, {"id": 118, "g": "vancomycin", "b": "Vancocin", "c": "글리코펩티드", "u": "MRSA 감염", "cat": "항생제"}, {"id": 119, "g": "fluconazole", "b": "Diflucan", "c": "항진균제 (-azole)", "u": "칸디다 감염", "cat": "항진균·항바이러스"}, {"id": 120, "g": "ketoconazole", "b": "Nizoral", "c": "항진균제 (-azole)", "u": "진균 감염", "cat": "항진균·항바이러스"}, {"id": 121, "g": "nystatin", "b": "Mycostatin", "c": "항진균제", "u": "구강 칸디다", "cat": "항진균·항바이러스"}, {"id": 122, "g": "valacyclovir", "b": "Valtrex", "c": "항바이러스제 (-vir)", "u": "대상포진·헤르페스", "cat": "항진균·항바이러스"}, {"id": 123, "g": "acyclovir", "b": "Zovirax", "c": "항바이러스제 (-vir)", "u": "헤르페스", "cat": "항진균·항바이러스"}, {"id": 124, "g": "oseltamivir", "b": "Tamiflu", "c": "항바이러스제 (-vir)", "u": "독감", "cat": "항진균·항바이러스"}, {"id": 125, "g": "albuterol", "b": "Ventolin / ProAir", "c": "베타2 작용제", "u": "천식 발작 (흡입)", "cat": "호흡기·알레르기"}, {"id": 126, "g": "fluticasone", "b": "Flonase / Flovent", "c": "흡입·비강 스테로이드", "u": "천식·비염", "cat": "호흡기·알레르기"}, {"id": 127, "g": "budesonide", "b": "Pulmicort / Rhinocort", "c": "스테로이드", "u": "천식·비염", "cat": "호흡기·알레르기"}, {"id": 128, "g": "montelukast", "b": "Singulair", "c": "류코트리엔 길항제 (-lukast)", "u": "천식·알레르기", "cat": "호흡기·알레르기"}, {"id": 129, "g": "cetirizine", "b": "Zyrtec", "c": "항히스타민 (-rizine)", "u": "알레르기", "cat": "호흡기·알레르기"}, {"id": 130, "g": "loratadine", "b": "Claritin", "c": "항히스타민", "u": "알레르기", "cat": "호흡기·알레르기"}, {"id": 131, "g": "fexofenadine", "b": "Allegra", "c": "항히스타민", "u": "알레르기", "cat": "호흡기·알레르기"}, {"id": 132, "g": "diphenhydramine", "b": "Benadryl", "c": "항히스타민", "u": "알레르기·수면", "cat": "호흡기·알레르기"}, {"id": 133, "g": "hydroxyzine", "b": "Atarax / Vistaril", "c": "항히스타민·항불안", "u": "가려움·불안", "cat": "호흡기·알레르기"}, {"id": 134, "g": "tiotropium", "b": "Spiriva", "c": "항콜린 흡입제", "u": "COPD", "cat": "호흡기·알레르기"}, {"id": 135, "g": "ipratropium", "b": "Atrovent", "c": "항콜린 흡입제", "u": "COPD·천식", "cat": "호흡기·알레르기"}, {"id": 136, "g": "prednisone", "b": "Deltasone", "c": "코르티코스테로이드", "u": "염증·알레르기", "cat": "호흡기·알레르기"}, {"id": 137, "g": "prednisolone", "b": "Prelone", "c": "코르티코스테로이드", "u": "염증", "cat": "호흡기·알레르기"}, {"id": 138, "g": "methylprednisolone", "b": "Medrol", "c": "코르티코스테로이드", "u": "염증", "cat": "호흡기·알레르기"}, {"id": 139, "g": "dexamethasone", "b": "Decadron", "c": "코르티코스테로이드", "u": "염증·부종", "cat": "호흡기·알레르기"}, {"id": 140, "g": "benzonatate", "b": "Tessalon", "c": "진해제", "u": "기침", "cat": "호흡기·알레르기"}, {"id": 141, "g": "sertraline", "b": "Zoloft", "c": "SSRI", "u": "우울·불안", "cat": "정신·신경"}, {"id": 142, "g": "fluoxetine", "b": "Prozac", "c": "SSRI (-oxetine)", "u": "우울·불안", "cat": "정신·신경"}, {"id": 143, "g": "citalopram", "b": "Celexa", "c": "SSRI (-pram)", "u": "우울", "cat": "정신·신경"}, {"id": 144, "g": "escitalopram", "b": "Lexapro", "c": "SSRI (-pram)", "u": "우울·불안", "cat": "정신·신경"}, {"id": 145, "g": "paroxetine", "b": "Paxil", "c": "SSRI (-oxetine)", "u": "우울·불안", "cat": "정신·신경"}, {"id": 146, "g": "venlafaxine", "b": "Effexor", "c": "SNRI", "u": "우울·불안", "cat": "정신·신경"}, {"id": 147, "g": "duloxetine", "b": "Cymbalta", "c": "SNRI (-oxetine)", "u": "우울·신경통", "cat": "정신·신경"}, {"id": 148, "g": "bupropion", "b": "Wellbutrin", "c": "NDRI", "u": "우울·금연", "cat": "정신·신경"}, {"id": 149, "g": "trazodone", "b": "Desyrel", "c": "항우울제", "u": "우울·불면", "cat": "정신·신경"}, {"id": 150, "g": "mirtazapine", "b": "Remeron", "c": "항우울제", "u": "우울·불면", "cat": "정신·신경"}, {"id": 151, "g": "amitriptyline", "b": "Elavil", "c": "삼환계 항우울제", "u": "우울·신경통", "cat": "정신·신경"}, {"id": 152, "g": "alprazolam", "b": "Xanax", "c": "벤조디아제핀 (-lam)", "u": "불안·공황", "cat": "정신·신경"}, {"id": 153, "g": "lorazepam", "b": "Ativan", "c": "벤조디아제핀 (-pam)", "u": "불안", "cat": "정신·신경"}, {"id": 154, "g": "clonazepam", "b": "Klonopin", "c": "벤조디아제핀 (-pam)", "u": "불안·발작", "cat": "정신·신경"}, {"id": 155, "g": "diazepam", "b": "Valium", "c": "벤조디아제핀 (-pam)", "u": "불안·근경련", "cat": "정신·신경"}, {"id": 156, "g": "zolpidem", "b": "Ambien", "c": "수면제", "u": "불면", "cat": "정신·신경"}, {"id": 157, "g": "buspirone", "b": "BuSpar", "c": "항불안제", "u": "불안", "cat": "정신·신경"}, {"id": 158, "g": "quetiapine", "b": "Seroquel", "c": "비정형 항정신병제", "u": "조현병·양극성", "cat": "정신·신경"}, {"id": 159, "g": "risperidone", "b": "Risperdal", "c": "비정형 항정신병제", "u": "조현병·양극성", "cat": "정신·신경"}, {"id": 160, "g": "olanzapine", "b": "Zyprexa", "c": "비정형 항정신병제", "u": "조현병·양극성", "cat": "정신·신경"}, {"id": 161, "g": "aripiprazole", "b": "Abilify", "c": "비정형 항정신병제", "u": "조현병·우울 보조", "cat": "정신·신경"}, {"id": 162, "g": "lithium", "b": "Lithobid", "c": "기분안정제", "u": "양극성장애", "cat": "정신·신경"}, {"id": 163, "g": "lamotrigine", "b": "Lamictal", "c": "항경련·기분안정제", "u": "발작·양극성", "cat": "정신·신경"}, {"id": 164, "g": "divalproex", "b": "Depakote", "c": "항경련·기분안정제", "u": "발작·양극성", "cat": "정신·신경"}, {"id": 165, "g": "topiramate", "b": "Topamax", "c": "항경련제", "u": "발작·편두통 예방", "cat": "정신·신경"}, {"id": 166, "g": "levetiracetam", "b": "Keppra", "c": "항경련제", "u": "발작", "cat": "정신·신경"}, {"id": 167, "g": "phenytoin", "b": "Dilantin", "c": "항경련제", "u": "발작", "cat": "정신·신경"}, {"id": 168, "g": "carbamazepine", "b": "Tegretol", "c": "항경련제", "u": "발작·신경통", "cat": "정신·신경"}, {"id": 169, "g": "atomoxetine", "b": "Strattera", "c": "ADHD 치료제 (비자극제)", "u": "ADHD", "cat": "정신·신경"}, {"id": 170, "g": "methylphenidate", "b": "Ritalin / Concerta", "c": "자극제", "u": "ADHD", "cat": "정신·신경"}, {"id": 171, "g": "amphetamine/dextroamphetamine", "b": "Adderall", "c": "자극제", "u": "ADHD", "cat": "정신·신경"}, {"id": 172, "g": "lisdexamfetamine", "b": "Vyvanse", "c": "자극제", "u": "ADHD", "cat": "정신·신경"}, {"id": 173, "g": "donepezil", "b": "Aricept", "c": "콜린에스터레이스 억제제", "u": "알츠하이머", "cat": "정신·신경"}, {"id": 174, "g": "memantine", "b": "Namenda", "c": "NMDA 길항제", "u": "알츠하이머", "cat": "정신·신경"}, {"id": 175, "g": "sumatriptan", "b": "Imitrex", "c": "트립탄 (-triptan)", "u": "편두통 발작", "cat": "정신·신경"}, {"id": 176, "g": "rizatriptan", "b": "Maxalt", "c": "트립탄 (-triptan)", "u": "편두통 발작", "cat": "정신·신경"}, {"id": 177, "g": "carbidopa/levodopa", "b": "Sinemet", "c": "도파민 전구체 복합제", "u": "파킨슨병", "cat": "정신·신경"}, {"id": 178, "g": "ropinirole", "b": "Requip", "c": "도파민 작용제", "u": "파킨슨·하지불안", "cat": "정신·신경"}, {"id": 179, "g": "pramipexole", "b": "Mirapex", "c": "도파민 작용제", "u": "파킨슨·하지불안", "cat": "정신·신경"}, {"id": 180, "g": "tamsulosin", "b": "Flomax", "c": "알파차단제", "u": "전립선비대 배뇨", "cat": "비뇨·기타"}, {"id": 181, "g": "finasteride", "b": "Proscar / Propecia", "c": "5알파 환원효소 억제제", "u": "전립선비대·탈모", "cat": "비뇨·기타"}, {"id": 182, "g": "oxybutynin", "b": "Ditropan", "c": "항콜린제", "u": "과민성방광", "cat": "비뇨·기타"}, {"id": 183, "g": "sildenafil", "b": "Viagra", "c": "PDE5 억제제 (-afil)", "u": "발기부전", "cat": "비뇨·기타"}, {"id": 184, "g": "tadalafil", "b": "Cialis", "c": "PDE5 억제제 (-afil)", "u": "발기부전·전립선비대", "cat": "비뇨·기타"}, {"id": 185, "g": "alendronate", "b": "Fosamax", "c": "비스포스포네이트 (-dronate)", "u": "골다공증", "cat": "비뇨·기타"}, {"id": 186, "g": "risedronate", "b": "Actonel", "c": "비스포스포네이트 (-dronate)", "u": "골다공증", "cat": "비뇨·기타"}, {"id": 187, "g": "latanoprost", "b": "Xalatan", "c": "프로스타글란딘 점안제", "u": "녹내장", "cat": "비뇨·기타"}, {"id": 188, "g": "timolol", "b": "Timoptic", "c": "베타차단 점안제 (-olol)", "u": "녹내장", "cat": "비뇨·기타"}, {"id": 189, "g": "brimonidine", "b": "Alphagan", "c": "알파2 작용 점안제", "u": "녹내장", "cat": "비뇨·기타"}, {"id": 190, "g": "epinephrine", "b": "EpiPen", "c": "아드레날린", "u": "아나필락시스", "cat": "비뇨·기타"}, {"id": 191, "g": "naloxone", "b": "Narcan", "c": "오피오이드 길항제", "u": "오피오이드 과다복용", "cat": "비뇨·기타"}, {"id": 192, "g": "potassium chloride", "b": "Klor-Con", "c": "칼륨 보충제", "u": "저칼륨혈증", "cat": "비뇨·기타"}, {"id": 193, "g": "ferrous sulfate", "b": "—", "c": "철분제", "u": "철결핍성 빈혈", "cat": "비뇨·기타"}, {"id": 194, "g": "folic acid", "b": "—", "c": "비타민 B9", "u": "엽산 결핍·임신", "cat": "비뇨·기타"}, {"id": 195, "g": "cyanocobalamin", "b": "—", "c": "비타민 B12", "u": "B12 결핍", "cat": "비뇨·기타"}, {"id": 196, "g": "ergocalciferol", "b": "Drisdol", "c": "비타민 D2", "u": "비타민D 결핍", "cat": "비뇨·기타"}, {"id": 197, "g": "methotrexate", "b": "Trexall", "c": "면역억제·항암제", "u": "류마티스·건선", "cat": "비뇨·기타"}, {"id": 198, "g": "hydroxychloroquine", "b": "Plaquenil", "c": "면역조절제", "u": "류마티스·루푸스", "cat": "비뇨·기타"}, {"id": 199, "g": "varenicline", "b": "Chantix", "c": "니코틴 수용체 부분작용제", "u": "금연", "cat": "비뇨·기타"}];
+const KEY = 'ptce-drug-srs-v1';
+const DAY = 86400000;
+let store = JSON.parse(localStorage.getItem(KEY) || '{}');
+store.cards = store.cards || {};       // id -> {ef, reps, interval, due, lapses}
+store.log = store.log || {};           // 'YYYY-MM-DD' -> {done, newSeen}
+let queue = [], cur = null, flipped = false;
+
+const $ = id => document.getElementById(id);
+const today = () => new Date().toISOString().slice(0,10);
+function dayLog(){ const t = today(); store.log[t] = store.log[t] || {done:0, newSeen:0}; return store.log[t]; }
+function save(){ localStorage.setItem(KEY, JSON.stringify(store)); }
+function state(id){ return store.cards[id] || null; }
+
+function buildQueue(){
+  const cat = $('cat').value, limit = +$('newlimit').value;
+  const now = Date.now(), log = dayLog();
+  const pool = DATA.filter(d => cat === '전체' || d.cat === cat);
+  const due = pool.filter(d => { const s = state(d.id); return s && s.due <= now; })
+                  .sort((a,b) => state(a.id).due - state(b.id).due);
+  let fresh = pool.filter(d => !state(d.id));
+  const allowance = Math.max(0, limit - log.newSeen);
+  fresh = fresh.slice(0, allowance);
+  queue = [...due, ...fresh];
+  // stats over whole deck
+  const allDue = DATA.filter(d => { const s = state(d.id); return s && s.due <= now; }).length;
+  const allNew = DATA.filter(d => !state(d.id)).length;
+  const mastered = DATA.filter(d => { const s = state(d.id); return s && s.interval >= 21; }).length;
+  $('s-due').textContent = allDue;
+  $('s-new').textContent = allNew;
+  $('s-done').textContent = log.done;
+  $('s-master').textContent = mastered;
+  const total = DATA.length, started = total - allNew;
+  $('barfill').style.width = (started/total*100) + '%';
+  $('queueinfo').textContent = '시작한 카드 ' + started + ' / ' + total +
+    (queue.length ? ' · 이번 세션 남은 카드 ' + queue.length + '개' : '');
+}
+
+function intervalFor(s, q){
+  // SM-2: returns next interval in days
+  if (q < 3) return 0;
+  if (!s || s.reps === 0) return q === 5 ? 4 : 1;
+  if (s.reps === 1) return q === 3 ? 3 : q === 5 ? 10 : 6;
+  const ef = s.ef || 2.5;
+  const mult = q === 3 ? 1.2 : q === 5 ? ef * 1.3 : ef;
+  return Math.max(s.interval + 1, Math.round(s.interval * mult));
+}
+function fmtIv(d){ return d === 0 ? '10분 뒤' : d < 30 ? d + '일 뒤' : Math.round(d/30*10)/10 + '개월 뒤'; }
+
+function render(){
+  buildQueue();
+  cur = queue[0] || null;
+  flipped = false;
+  const card = $('card');
+  document.querySelectorAll('#grades button').forEach(b => b.disabled = !cur);
+  if (!cur){
+    const log = dayLog();
+    card.innerHTML = '<div class="done"><div class="big">🎉</div><div class="front" style="font-size:24px">오늘 몫 끝!</div>' +
+      '<p class="sub">오늘 ' + log.done + '장 완료했어. 복습 예정 카드가 생기면 여기에 다시 나타날 거야.<br>새 카드를 더 보고 싶으면 위에서 하루 개수를 늘려줘.</p></div>';
+    return;
+  }
+  const dir = $('dir').value;
+  const front = dir === 'g2b' ? cur.g : cur.b;
+  card.innerHTML = '<div class="cat">' + cur.cat + (state(cur.id) ? ' · 복습' : ' · 새 카드') + '</div>' +
+    '<div class="front">' + front + '</div>' +
+    '<button class="speak" id="speak">🔊 발음 듣기</button>' +
+    '<div class="hint">상품명·계열·용도를 소리 내어 말한 뒤 눌러서 확인</div>';
+  $('speak').onclick = e => { e.stopPropagation(); speak(cur.g); };
+  const s = state(cur.id);
+  $('iv-hard').textContent = fmtIv(intervalFor(s,3));
+  $('iv-good').textContent = fmtIv(intervalFor(s,4));
+  $('iv-easy').textContent = fmtIv(intervalFor(s,5));
+}
+function flip(){
+  if (!cur) return;
+  flipped = true;
+  const dir = $('dir').value;
+  const front = dir === 'g2b' ? cur.g : cur.b;
+  const answer = dir === 'g2b' ? cur.b : cur.g;
+  $('card').innerHTML = '<div class="cat">' + cur.cat + '</div>' +
+    '<div class="back"><b>' + answer + '</b><br><span class="cls">' + cur.c + '</span><br>' + cur.u + '</div>' +
+    '<button class="speak" id="speak">🔊 발음 듣기</button>' +
+    '<div class="hint">' + front + ' — 얼마나 잘 알았어?</div>';
+  $('speak').onclick = e => { e.stopPropagation(); speak(cur.g); };
+}
+function speak(text){
+  const u = new SpeechSynthesisUtterance(text.replace(/\//g, ' '));
+  u.lang = 'en-US'; u.rate = 0.85;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+function grade(q){
+  if (!cur || !flipped) return;
+  const log = dayLog();
+  let s = state(cur.id);
+  const isNew = !s;
+  s = s || {ef:2.5, reps:0, interval:0, due:0, lapses:0};
+  const iv = intervalFor(s, q);
+  if (q < 3){
+    s.reps = 0; s.interval = 0; s.lapses++;
+    s.ef = Math.max(1.3, s.ef - 0.2);
+    s.due = Date.now() + 10*60000;
+  } else {
+    s.reps++; s.interval = iv;
+    s.ef = Math.max(1.3, s.ef + (0.1 - (5-q)*(0.08 + (5-q)*0.02)));
+    s.due = Date.now() + iv*DAY;
+  }
+  store.cards[cur.id] = s;
+  log.done++; if (isNew) log.newSeen++;
+  save();
+  render();
+}
+$('card').onclick = () => { if (!flipped) flip(); };
+document.querySelectorAll('#grades button').forEach(b => b.onclick = () => grade(+b.dataset.q));
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space'){ e.preventDefault(); if (!flipped) flip(); }
+  if (flipped && ['1','2','3','4'].includes(e.key)) grade([0,3,4,5][+e.key-1]);
+});
+const cats = ['전체', ...new Set(DATA.map(d => d.cat))];
+$('cat').innerHTML = cats.map(c => '<option>' + c + '</option>').join('');
+['cat','dir','newlimit'].forEach(id => $(id).onchange = render);
+$('export').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(store)], {type:'application/json'}));
+  a.download = 'ptce-srs-progress.json'; a.click();
+};
+$('import').onclick = () => $('importfile').click();
+$('importfile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { store = JSON.parse(t); store.cards = store.cards||{}; store.log = store.log||{}; save(); render(); });
+};
+$('reset').onclick = () => { if (confirm('진행 상황을 전부 지울까?')){ store = {cards:{}, log:{}}; save(); render(); } };
+render();
+</script>
+</body>
+</html>
