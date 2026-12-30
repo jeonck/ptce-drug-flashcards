@@ -194,10 +194,39 @@ function flip(){
     '<div class="hint">' + front + ' — 얼마나 잘 알았어?</div>';
   $('speak').onclick = e => { e.stopPropagation(); speak(cur.g); };
 }
+let enVoice = null, currentUtt = null;
+function loadVoices(){
+  const vs = speechSynthesis.getVoices();
+  enVoice = vs.find(v => v.lang === 'en-US') || vs.find(v => v.lang && v.lang.startsWith('en')) || null;
+}
+if ('speechSynthesis' in window){
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+  // iOS/Android: unlock speech engine on first touch
+  document.addEventListener('touchend', function unlock(){
+    loadVoices();
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0; speechSynthesis.speak(u);
+    document.removeEventListener('touchend', unlock);
+  }, {once:true});
+}
 function speak(text){
-  const u = new SpeechSynthesisUtterance(text.replace(/\//g, ' '));
-  u.lang = 'en-US'; u.rate = 0.85;
-  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  if (!('speechSynthesis' in window)){ alert('이 브라우저는 음성 합성을 지원하지 않아.'); return; }
+  const say = () => {
+    const u = new SpeechSynthesisUtterance(text.replace(/\//g, ' '));
+    u.lang = 'en-US'; u.rate = 0.85; u.volume = 1;
+    if (enVoice) u.voice = enVoice;
+    currentUtt = u;  // keep reference: mobile Chrome GCs utterances mid-speech
+    u.onend = u.onerror = () => { if (currentUtt === u) currentUtt = null; };
+    speechSynthesis.resume();
+    speechSynthesis.speak(u);
+  };
+  if (speechSynthesis.speaking || speechSynthesis.pending){
+    speechSynthesis.cancel();
+    setTimeout(say, 80);  // cancel-then-speak race breaks iOS Safari
+  } else {
+    say();
+  }
 }
 function grade(q){
   if (!cur || !flipped) return;
