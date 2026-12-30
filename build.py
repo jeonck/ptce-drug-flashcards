@@ -76,25 +76,27 @@ mark{background:none;color:var(--accent);font-weight:800}
 .lead{display:flex;align-items:center;gap:10px;margin:0 0 6px}
 .panel .lead p{flex:1;margin:0}
 .lead button{white-space:nowrap}
-.lead button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--card)}
-details{border-top:1px solid var(--line)}
-summary{padding:12px 0;font-weight:700;font-size:15px;cursor:pointer}
-summary span{color:var(--muted);font-weight:400;font-size:13px;margin-left:4px}
 .row{padding:10px 0;border-top:1px dashed var(--line)}
 .row .top{display:flex;gap:12px;align-items:baseline}
 .row .key{color:var(--accent);font-weight:800;font-size:15px;flex:0 0 116px;overflow-wrap:anywhere}
 .row .val{flex:1}
 .row .sub2{color:var(--muted);font-size:13px;margin-top:2px}
-.quiz .row{cursor:pointer}
-.quiz .row:not(.open) .val>*{visibility:hidden}
-.quiz .row:not(.open) .val{background:var(--bg);border-radius:8px;position:relative}
-.quiz .row:not(.open) .val::after{content:"눌러서 확인";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .two div{background:var(--bg);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere}
 .two span{display:block;color:var(--muted);font-size:13px}
 .steps{margin:0;padding-left:20px}
 .steps li{margin:10px 0}
-.hintbtn{margin-top:10px}
+.ask{word-break:keep-all;font-size:17px;line-height:1.5;margin-top:12px}
+.tap{color:var(--accent);font-size:15px;font-weight:700;margin-top:22px}
+.hintbtn{margin-top:8px;border:0;background:none;color:var(--muted);font-size:13px}
+.hintbtn[hidden],.hint:empty{display:none}
+#tipbody .card{min-height:230px;padding:22px 18px;box-shadow:none;background:var(--bg)}
+#tipbody .front{font-size:29px}
+#tipbody .ans{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);width:100%;font-size:16px}
+#tipbody .ans .sub2{color:var(--muted);font-size:14px;margin-top:6px}
+.tipbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tipbtns button{padding:13px 4px;font-weight:700}
+.groups{width:100%;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -141,10 +143,10 @@ summary span{color:var(--muted);font-weight:400;font-size:13px;margin-left:4px}
 <div class="panel" id="tips">
 <h2>암기 노하우</h2>
 <div class="tabs" role="tablist">
-  <button role="tab" data-t="how">외우는 법</button>
-  <button role="tab" data-t="stems">끝말 표</button>
+  <button role="tab" data-t="stems">끝말</button>
   <button role="tab" data-t="traps">함정</button>
   <button role="tab" data-t="pairs">헷갈리는 쌍</button>
+  <button role="tab" data-t="how">외우는 법</button>
 </div>
 <div id="tipbody" role="tabpanel"></div>
 </div>
@@ -249,41 +251,50 @@ function notesFor(d){
   });
   return {hook, more: h};  // hook goes on the card, the rest below the grade buttons so they stay in reach
 }
-let tipTab = 'how', quiz = false;
+// Question cards for the tips panel: q = front, ask = question line, a = answer
+const exOf = y => DATA.filter(d => stemOf(d.g) && stemOf(d.g).s === y.s).slice(0, 3).map(d => d.g).join(', ');
+const tipCards = {
+  stems: () => TIPS.stems.filter((x, i) => tipGroup === '' || +tipGroup === i).flatMap(x => x.items).map(y => ({
+    q: y.s, ask: '어떤 계열이고 어디에 쓰는 약이야?', a: '<b>' + y.k + '</b> · ' + y.u, sub: y.cue + '<br>예: ' + exOf(y)})),
+  traps: () => TIPS.traps.map(t => ({
+    q: t.g.join('<br>'), ask: t.looks, a: '아니야. <b>' + t.real + '</b>', sub: t.why + '.'})),
+  pairs: () => TIPS.pairs.map(p => ({
+    q: p[0][1] + '<br>' + p[1][1], ask: '각각 어디에 쓰는 약이야?',
+    a: '<div class="two">' + [0, 1].map(i => '<div><b>' + p[i][1] + '</b><span>' + p[i][2] + '</span></div>').join('') + '</div>', sub: p[2]}))
+};
+let tipTab = 'stems', tipGroup = '', tipList = false, tipDeck = [], tipOpen = false, tipTotal = 0;
+function startTips(){ tipDeck = tipCards[tipTab] ? tipCards[tipTab]() : []; tipTotal = tipDeck.length; tipOpen = false; renderTips(); }
 function renderTips(){
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tipTab));
-  const lead = t => '<div class="lead"><p>' + t + '</p><button id="quiz" aria-pressed="' + quiz + '">' + (quiz ? '답 보이기' : '답 가리기') + '</button></div>';
-  const row = (k, v, sub) => '<div class="row"><div class="top"><div class="key">' + k + '</div><div class="val"><div>' + v + '</div><div class="sub2">' + sub + '</div></div></div></div>';
-  let h = '';
-  if (tipTab === 'how') h =
-    '<ol class="steps"><li><b>끝말부터 외워.</b> 하루에 끝말 표 한 묶음이면 돼. 답을 가리고 말해 봐.</li>' +
-    '<li><b>카드는 끝말 → 계열 → 용도 → 상품명 순서로 떠올려.</b> 예: metopro<mark>lol</mark> → 베타차단제 → 혈압 → Lopressor.</li>' +
-    '<li><b>상품명은 이름 고리로 걸어.</b> 카드를 뒤집으면 한 줄로 나와. 예: <mark>Lo</mark> + <mark>pressor</mark>, 혈압을 낮춘다.</li>' +
-    '<li><b>막히면 힌트를 한 칸씩만 열어.</b> 힌트를 봤으면 "어려워", 그래도 몰랐으면 "몰라"를 눌러.</li></ol>' +
-    '<p>이름 고리는 기억을 돕는 연상이야. 실제 어원과 다를 수 있어.</p>';
-  if (tipTab === 'stems') h = lead('이름 끝을 보면 계열이 보여.') + TIPS.stems.map((x, i) =>
-    '<details' + (i ? '' : ' open') + '><summary>' + x.group + '<span>' + x.items.length + '개</span></summary>' + x.items.map(y => {
-      const ex = DATA.filter(d => (stemOf(d.g) || {}).s === y.s).slice(0, 3).map(d => d.g);
-      return row(y.s, '<b>' + y.k + '</b> · ' + y.u, y.cue + '<br>예: ' + ex.join(', '));
-    }).join('') + '</details>').join('');
-  if (tipTab === 'traps') h = lead('끝말만 믿으면 틀리는 약이야.') + TIPS.traps.map(t =>
-    row(t.g.join('<br>'), '<b>' + t.real + '</b>', t.looks + ' 아니야. ' + t.why + '.')).join('');
-  if (tipTab === 'pairs') h = '<p>미국 FDA·ISMP가 혼동 주의로 꼽은 이름 가운데 이 카드에 나오는 쌍이야. 대문자가 구별할 부분이야.</p>' + TIPS.pairs.map(p =>
-    '<div class="row"><div class="two">' + [0, 1].map(i => '<div><b>' + p[i][1] + '</b><span>' + p[i][2] + '</span></div>').join('') +
-    '</div><div class="sub2">' + p[2] + '</div></div>').join('');
-  $('tipbody').innerHTML = h;
-  $('tipbody').classList.toggle('quiz', quiz && (tipTab === 'stems' || tipTab === 'traps'));
-  if ($('quiz')) $('quiz').onclick = () => {
-    const open = [...document.querySelectorAll('#tipbody details')].map(d => d.open);
-    quiz = !quiz; renderTips();
-    document.querySelectorAll('#tipbody details').forEach((d, i) => d.open = open[i]);
-  };
+  const body = $('tipbody');
+  if (tipTab === 'how'){
+    body.innerHTML = '<ol class="steps"><li><b>끝말부터 외워.</b> 끝말 카드를 하루에 한 묶음씩 넘겨.</li>' +
+      '<li><b>답을 보기 전에 소리 내어 말해.</b> 끝말 → 계열 → 용도 → 상품명 순서로 떠올려.</li>' +
+      '<li><b>상품명은 이름 고리로 걸어.</b> 약 카드를 뒤집으면 한 줄로 나와.</li>' +
+      '<li><b>채점은 솔직하게.</b> 힌트를 봤으면 "어려워", 그래도 몰랐으면 "몰라"를 눌러.</li></ol>' +
+      '<p>이름 고리는 기억을 돕는 연상이야. 실제 어원과 다를 수 있어.</p>';
+    return;
+  }
+  const c = tipDeck[0];
+  let h = '<div class="lead"><p>' + (tipList ? '전체 ' + tipTotal + '개' : '외운 카드 ' + (tipTotal - tipDeck.length) + ' / ' + tipTotal) +
+    '</p><button id="tiplist">' + (tipList ? '카드로 풀기' : '답 목록 보기') + '</button></div>';
+  if (tipTab === 'stems') h += '<select class="groups" id="tipgroup" aria-label="끝말 묶음"><option value="">모든 끝말</option>' +
+    TIPS.stems.map((x, i) => '<option value="' + i + '">' + x.group + ' (' + x.items.length + ')</option>').join('') + '</select>';
+  if (tipList) h += tipCards[tipTab]().map(x => '<div class="row">' + (tipTab === 'pairs' ? x.a + '<div class="sub2">' + x.sub + '</div>' :
+    '<div class="top"><div class="key">' + x.q + '</div><div class="val">' + x.a + '<div class="sub2">' + x.sub + '</div></div></div>') + '</div>').join('');
+  else if (!c) h += '<div class="card" id="tipcard"><div class="front">🎉 다 외웠어!</div><div class="tap">눌러서 다시 풀기</div></div>';
+  else h += '<div class="card" id="tipcard"><div class="front">' + c.q + '</div><div class="ask">' + c.ask + '</div>' +
+    (tipOpen ? '<div class="ans">' + c.a + '<div class="sub2">' + c.sub + '</div></div></div>' +
+      '<div class="tipbtns"><button id="tipagain">다시 볼래</button><button id="tipok">외웠어</button></div>'
+      : '<div class="tap">눌러서 답 보기</div></div>');
+  body.innerHTML = h;
+  $('tiplist').onclick = () => { tipList = !tipList; startTips(); };
+  if ($('tipgroup')){ $('tipgroup').value = tipGroup; $('tipgroup').onchange = e => { tipGroup = e.target.value; startTips(); }; }
+  if ($('tipcard')) $('tipcard').onclick = () => { if (!c) startTips(); else if (!tipOpen){ tipOpen = true; renderTips(); } };
+  const next = keep => { tipDeck.shift(); if (keep) tipDeck.push(c); tipOpen = false; renderTips(); };
+  if ($('tipok')){ $('tipok').onclick = () => next(false); $('tipagain').onclick = () => next(true); }
 }
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tipTab = b.dataset.t; renderTips(); });
-$('tipbody').addEventListener('click', e => {
-  const r = e.target.closest('.row');
-  if (r && $('tipbody').classList.contains('quiz')) r.classList.toggle('open');
-});
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tipTab = b.dataset.t; startTips(); });
 
 function render(){
   buildQueue();
@@ -300,13 +311,15 @@ function render(){
   }
   const dir = $('dir').value;
   const front = dir === 'g2b' ? cur.g : cur.b;
-  card.innerHTML = '<div class="cat">' + cur.cat + (state(cur.id) ? ' · 복습' : ' · 새 카드') + '</div>' +
+  card.innerHTML = '<div class="cat">' + (state(cur.id) ? '복습' : '새 카드') + '</div>' +
     '<div class="front">' + front + '</div>' +
-    '<button class="speak" id="speak">🔊 발음 듣기</button>' +
-    '<div class="speakmsg" id="speakmsg" role="status"></div>' +
+    '<div class="ask">' + (dir === 'g2b' ? '상품명은?' : '성분명은?') + ' 어떤 계열이고 어디에 쓰는 약이야?</div>' +
+    // the audio says the generic name, which is the answer in the other direction
+    (dir === 'g2b' ? '<button class="speak" id="speak">🔊 발음 듣기</button><div class="speakmsg" id="speakmsg" role="status"></div>' : '') +
+    '<div class="tap">눌러서 답 보기</div>' +
     '<button class="hintbtn" id="hintbtn"></button>' +
-    '<div class="hint" id="hinttext">' + (dir === 'g2b' ? '끝말 → ' : '') + '계열 → 용도 → ' + (dir === 'g2b' ? '상품명' : '성분명') + ' 순서로 말해 보고 눌러서 확인</div>';
-  $('speak').onclick = e => { e.stopPropagation(); speak(cur.g); };
+    '<div class="hint" id="hinttext"></div>';
+  if ($('speak')) $('speak').onclick = e => { e.stopPropagation(); speak(cur.g); };
   const steps = hintSteps(cur, dir);
   let shown = 0;
   const label = () => { $('hintbtn').textContent = '💡 힌트 ' + (shown ? '하나 더 ' : '') + '(' + shown + '/' + steps.length + ')'; };
@@ -454,7 +467,7 @@ document.addEventListener('keydown', e => {
 const cats = ['전체', ...new Set(DATA.map(d => d.cat))];
 $('cat').innerHTML = cats.map(c => '<option>' + c + '</option>').join('');
 ['cat','dir','newlimit'].forEach(id => $(id).onchange = render);
-renderTips();
+startTips();
 $('export').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(store)], {type:'application/json'}));
