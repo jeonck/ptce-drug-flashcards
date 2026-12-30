@@ -239,7 +239,9 @@ function flip(){
 let enVoice = null, currentUtt = null;
 function loadVoices(){
   const vs = speechSynthesis.getVoices();
-  enVoice = vs.find(v => v.lang === 'en-US') || vs.find(v => v.lang && v.lang.startsWith('en')) || null;
+  enVoice = vs.find(v => /samantha/i.test(v.name))
+    || vs.find(v => v.lang === 'en-US')
+    || vs.find(v => v.lang && v.lang.startsWith('en')) || null;
 }
 if ('speechSynthesis' in window){
   loadVoices();
