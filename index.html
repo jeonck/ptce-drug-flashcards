@@ -29,8 +29,6 @@ box-shadow:0 6px 22px rgba(0,0,0,.07);user-select:none}
 .back .cls{color:var(--accent);font-weight:700}
 .hint{color:var(--muted);font-size:13px;margin-top:18px}
 .speak{margin-top:14px}
-.speakmsg{color:var(--muted);font-size:13px;margin-top:8px}
-.speakmsg:empty{display:none}
 .grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
 .grades button{padding:13px 4px;font-weight:700;border:0;color:#fff}
 .grades small{display:block;font-weight:400;font-size:11px;opacity:.9;margin-top:2px}
@@ -47,6 +45,13 @@ box-shadow:0 6px 22px rgba(0,0,0,.07);user-select:none}
 .foot{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .foot button{flex:1}
 kbd{background:var(--line);border-radius:4px;padding:1px 6px;font-size:12px}
+.patterns{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:10px 0;font-size:13.5px}
+.patterns div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--line);padding:3px 0}
+.patterns b{color:var(--accent);white-space:nowrap}
+.patterns span{color:var(--muted);text-align:right}
+@media(max-width:480px){.patterns{grid-template-columns:1fr}}
+.tip{background:var(--bg);border-radius:10px;padding:10px 12px;margin:8px 0}
+.hintbtn{margin-top:10px}
 </style>
 </head>
 <body>
@@ -86,11 +91,47 @@ kbd{background:var(--line);border-radius:4px;padding:1px 6px;font-size:12px}
 <p class="sub" id="queueinfo" style="text-align:center"></p>
 
 <div class="panel">
+<h2>암기 노하우 — 이름 끝만 봐도 계열이 보인다</h2>
+<p>약 성분명은 아무렇게나 지은 게 아니야. <b>접미사(끝부분)가 약의 계열</b>을 알려줘. 패턴 20개만 외우면 처음 보는 약도 계열과 용도를 추측할 수 있어. 카드 앞면에서 막히면 <b>힌트 버튼</b>을 눌러봐.</p>
+<div class="patterns">
+<div><b>-olol</b><span>베타차단제 · 혈압/심장</span></div>
+<div><b>-pril</b><span>ACE 억제제 · 혈압</span></div>
+<div><b>-sartan</b><span>ARB · 혈압</span></div>
+<div><b>-dipine</b><span>칼슘채널차단제 · 혈압</span></div>
+<div><b>-zosin</b><span>알파차단제 · 혈압/전립선</span></div>
+<div><b>-statin</b><span>콜레스테롤</span></div>
+<div><b>-xaban</b><span>항응고제 · 혈전</span></div>
+<div><b>-prazole</b><span>PPI · 위산 억제</span></div>
+<div><b>-tidine</b><span>H2 차단제 · 위산</span></div>
+<div><b>-setron</b><span>구토 억제</span></div>
+<div><b>-cillin</b><span>페니실린 항생제</span></div>
+<div><b>cef-</b><span>세팔로스포린 항생제</span></div>
+<div><b>-mycin</b><span>마크로라이드 항생제</span></div>
+<div><b>-cycline</b><span>테트라사이클린 항생제</span></div>
+<div><b>-floxacin</b><span>퀴놀론 항생제</span></div>
+<div><b>-azole</b><span>항진균제</span></div>
+<div><b>-vir</b><span>항바이러스제</span></div>
+<div><b>-gliptin</b><span>DPP-4 · 당뇨</span></div>
+<div><b>-gliflozin</b><span>SGLT2 · 당뇨</span></div>
+<div><b>-glitazone</b><span>당뇨</span></div>
+<div><b>-glutide</b><span>GLP-1 · 당뇨</span></div>
+<div><b>-pam / -lam</b><span>벤조디아제핀 · 불안</span></div>
+<div><b>-triptan</b><span>편두통</span></div>
+<div><b>-lukast</b><span>천식·알레르기</span></div>
+<div><b>-dronate</b><span>골다공증</span></div>
+<div><b>-afil</b><span>발기부전</span></div>
+</div>
+<div class="tip"><b>노하우 1 — 패턴 먼저, 이름은 나중.</b> 카드를 보면 전체 이름을 외우려 하지 말고 끝부분부터 읽어. "metopr<b>olol</b> → 베타차단제 → 혈압약"처럼 계열을 먼저 떠올리면 상품명도 따라와.</div>
+<div class="tip"><b>노하우 2 — 소리 내어 말하기.</b> 눈으로만 보면 안 남아. 발음 듣기를 누르고 따라 말한 뒤, 상품명·계열·용도를 입으로 말하고 뒤집어. 현장에서 약 이름을 듣고 알아듣는 훈련도 같이 돼.</div>
+<div class="tip"><b>노하우 3 — 헷갈리는 쌍은 붙여서.</b> hydr<b>alazine</b> vs hydr<b>oxyzine</b>처럼 비슷하게 생긴 이름(LASA)은 시험 단골이야. 틀린 카드는 "몰라"로 눌러서 10분 뒤 다시 만나게 해.</div>
+<div class="tip"><b>노하우 4 — 채점은 솔직하게.</b> 힌트를 봤거나 머뭇거렸으면 "어려워", 몰랐으면 "몰라". 과장하면 복습 간격이 길어져서 진짜로 잊어버려.</div>
+</div>
+
+<div class="panel">
 <h2>망각곡선과 복습 간격</h2>
 <p>에빙하우스 실험에서 사람은 배운 뒤 <b>1시간 뒤 약 56%, 하루 뒤 약 66%, 한 달 뒤 약 79%</b>를 잊어. 그런데 잊기 직전에 한 번 복습하면 곡선이 완만해져서, 다음 복습까지 버티는 기간이 길어져.</p>
 <p>이 앱은 그 원리를 SM-2 알고리즘으로 구현했어. 맞히면 간격이 <b>1일 → 6일 → 그다음부터는 카드별 난이도 계수만큼</b> 늘어나고, 틀리면 처음부터 다시 시작해. 그래서 잘 아는 카드는 한 달에 한 번, 어려운 카드만 자주 보게 돼.</p>
 <p>사용법: 카드를 보고 상품명·계열·용도를 <b>소리 내어</b> 말한 뒤 눌러서 확인하고, 솔직하게 채점해. 과장해서 "쉬워"를 누르면 간격이 너무 길어져서 오히려 잊어버려. 키보드 <kbd>Space</kbd> 뒤집기, <kbd>1</kbd>~<kbd>4</kbd> 채점.</p>
-<p>발음이 안 들리면 휴대폰의 <b>무음 모드와 미디어 볼륨</b>을 확인하고, 앱 안의 브라우저라면 Chrome이나 Safari에서 열어줘.</p>
 </div>
 
 <div class="foot">
@@ -168,9 +209,16 @@ function render(){
   card.innerHTML = '<div class="cat">' + cur.cat + (state(cur.id) ? ' · 복습' : ' · 새 카드') + '</div>' +
     '<div class="front">' + front + '</div>' +
     '<button class="speak" id="speak">🔊 발음 듣기</button>' +
-    '<div class="speakmsg" id="speakmsg" role="status"></div>' +
-    '<div class="hint">상품명·계열·용도를 소리 내어 말한 뒤 눌러서 확인</div>';
+    '<button class="hintbtn" id="hintbtn">💡 힌트 — 접미사 패턴</button>' +
+    '<div class="hint" id="hinttext">상품명·계열·용도를 소리 내어 말한 뒤 눌러서 확인</div>';
   $('speak').onclick = e => { e.stopPropagation(); speak(cur.g); };
+  $('hintbtn').onclick = e => {
+    e.stopPropagation();
+    const m = cur.c.match(/\(([^)]+)\)/);
+    $('hinttext').innerHTML = m
+      ? '끝부분 <b>' + m[1] + '</b> 패턴이야. 이 패턴이 어떤 계열인지 떠올려봐.'
+      : '이 약은 접미사 패턴이 없어. 카테고리(' + cur.cat + ')에서 용도를 추측해봐.';
+  };
   const s = state(cur.id);
   $('iv-hard').textContent = fmtIv(intervalFor(s,3));
   $('iv-good').textContent = fmtIv(intervalFor(s,4));
@@ -185,71 +233,42 @@ function flip(){
   $('card').innerHTML = '<div class="cat">' + cur.cat + '</div>' +
     '<div class="back"><b>' + answer + '</b><br><span class="cls">' + cur.c + '</span><br>' + cur.u + '</div>' +
     '<button class="speak" id="speak">🔊 발음 듣기</button>' +
-    '<div class="speakmsg" id="speakmsg" role="status"></div>' +
     '<div class="hint">' + front + ' — 얼마나 잘 알았어?</div>';
   $('speak').onclick = e => { e.stopPropagation(); speak(cur.g); };
 }
-let currentUtt = null;  // keep reference: mobile Chrome GCs utterances mid-speech
-function speakMsg(t){ const el = $('speakmsg'); if (el) el.textContent = t; }
-// iPhone silent switch mutes speech unless the page is in a "playback" audio session
-let silentClip = null;
-function preferPlaybackAudio(){
-  if (!/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    if (!silentClip){
-      // 0.05s of silence: 8 kHz, 8-bit mono WAV
-      silentClip = new Audio('data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACA' + 'gICA'.repeat(133));
-    }
-    silentClip.play().catch(() => {});
-  } catch (e) {}
+let enVoice = null, currentUtt = null;
+function loadVoices(){
+  const vs = speechSynthesis.getVoices();
+  enVoice = vs.find(v => v.lang === 'en-US') || vs.find(v => v.lang && v.lang.startsWith('en')) || null;
 }
-// Same speaker as jeonck/talk (assets/js/practice.js, TTS.pick): keep the order in sync
-const VOICE_ORDER = ['Google US English', 'Samantha', 'Microsoft Aria', 'Microsoft Jenny', 'Alex', 'Karen', 'Daniel'];
-function pickVoice(){
-  const en = (speechSynthesis.getVoices() || []).filter(v => /^en(-|_)/i.test(v.lang || ''));
-  for (const name of VOICE_ORDER){
-    const v = en.find(v => (v.name || '').startsWith(name));
-    if (v) return v;
-  }
-  return en.find(v => /^en(-|_)US/i.test(v.lang)) || en[0] || null;
+if ('speechSynthesis' in window){
+  loadVoices();
+  speechSynthesis.onvoiceschanged = loadVoices;
+  // iOS/Android: unlock speech engine on first touch
+  document.addEventListener('touchend', function unlock(){
+    loadVoices();
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0; speechSynthesis.speak(u);
+    document.removeEventListener('touchend', unlock);
+  }, {once:true});
 }
-if ('speechSynthesis' in window) speechSynthesis.getVoices();  // start loading the list before the first tap
 function speak(text){
-  if (!('speechSynthesis' in window)){
-    speakMsg('이 앱 안의 브라우저는 발음 듣기를 지원하지 않아. Chrome이나 Safari에서 열어줘.');
-    return;
-  }
-  const synth = window.speechSynthesis;
-  const say = (voice, retry) => {
+  if (!('speechSynthesis' in window)){ alert('이 브라우저는 음성 합성을 지원하지 않아.'); return; }
+  const say = () => {
     const u = new SpeechSynthesisUtterance(text.replace(/\//g, ' '));
-    if (voice) u.voice = voice;
-    u.lang = voice ? voice.lang : 'en-US'; u.rate = 0.85;
-    currentUtt = u;
-    const timer = setTimeout(() => {
-      if (currentUtt === u) speakMsg('소리가 시작되지 않아. 휴대폰 설정에서 영어 음성(TTS)이 설치돼 있는지 확인해줘.');
-    }, 4000);
-    u.onstart = () => { clearTimeout(timer); if (currentUtt === u) speakMsg(''); };
-    u.onend = () => { clearTimeout(timer); if (currentUtt === u) currentUtt = null; };
-    u.onerror = e => {
-      clearTimeout(timer);
-      if (currentUtt !== u) return;  // replaced by a newer tap
-      currentUtt = null;
-      // cancel() below can also drop the utterance queued right after it
-      if (retry && (e.error === 'canceled' || e.error === 'interrupted')) say(voice, false);
-      // the list can include voices that are not installed: fall back to the default one
-      else if (voice) say(null, false);
-      else speakMsg('발음을 재생하지 못했어 (' + e.error + '). Chrome이나 Safari에서 다시 시도해줘.');
-    };
-    synth.speak(u);
+    u.lang = 'en-US'; u.rate = 0.85; u.volume = 1;
+    if (enVoice) u.voice = enVoice;
+    currentUtt = u;  // keep reference: mobile Chrome GCs utterances mid-speech
+    u.onend = u.onerror = () => { if (currentUtt === u) currentUtt = null; };
+    speechSynthesis.resume();
+    speechSynthesis.speak(u);
   };
-  // speak() must run synchronously inside the tap, or mobile browsers may block it
-  speakMsg('');
-  currentUtt = null;
-  if (synth.speaking || synth.pending) synth.cancel();
-  if (synth.paused) synth.resume();
-  preferPlaybackAudio();
-  say(pickVoice(), true);
+  if (speechSynthesis.speaking || speechSynthesis.pending){
+    speechSynthesis.cancel();
+    setTimeout(say, 80);  // cancel-then-speak race breaks iOS Safari
+  } else {
+    say();
+  }
 }
 function grade(q){
   if (!cur || !flipped) return;
