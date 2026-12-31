@@ -40,7 +40,10 @@ display:flex;flex-direction:column;align-items:center;justify-content:center;pad
 box-shadow:0 6px 22px rgba(0,0,0,.07);user-select:none}
 .cat{font-size:13px;color:var(--accent);font-weight:700;margin-bottom:12px}
 .front{font-size:36px;font-weight:800;line-height:1.25;word-break:break-word}
-.back{font-size:23px;line-height:1.75}
+.back{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:baseline;text-align:left;margin:0;font-size:21px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.front.sm{font-size:26px;margin-bottom:16px}
+.back dt{color:var(--muted);font-size:14px;white-space:nowrap}
+.back dd{margin:0}
 .back .cls{color:var(--accent);font-weight:700}
 .hint{color:var(--muted);font-size:13px;margin-top:18px}
 .speak{margin-top:14px}
@@ -313,7 +316,7 @@ function render(){
   const front = dir === 'g2b' ? cur.g : cur.b;
   card.innerHTML = '<div class="cat">' + (state(cur.id) ? '복습' : '새 카드') + '</div>' +
     '<div class="front">' + front + '</div>' +
-    '<div class="ask">' + (dir === 'g2b' ? '상품명은?' : '성분명은?') + ' 어떤 계열이고 어디에 쓰는 약이야?</div>' +
+    '<div class="ask">' + (dir === 'g2b' ? '미국 대표 상품명' : '성분명') + ' · 계열 · 용도는?</div>' +
     // the audio says the generic name, which is the answer in the other direction
     (dir === 'g2b' ? '<button class="speak" id="speak">🔊 발음 듣기</button><div class="speakmsg" id="speakmsg" role="status"></div>' : '') +
     '<div class="tap">눌러서 답 보기</div>' +
@@ -346,10 +349,12 @@ function flip(){
   const answer = dir === 'g2b' ? cur.b : cur.g;
   const notes = notesFor(cur);
   $('card').innerHTML = '<div class="cat">' + cur.cat + '</div>' +
-    '<div class="back"><b>' + (answer === '—' ? '성분명으로 불러' : dir === 'b2g' ? markStem(answer) : answer) + '</b><br><span class="cls">' + className(cur) + '</span><br>' + cur.u + '</div>' +
+    '<div class="front sm">' + (dir === 'g2b' ? markStem(front) : front) + '</div>' +
+    '<dl class="back"><dt>' + (dir === 'g2b' ? '상품명' : '성분명') + '</dt><dd><b>' + (answer === '—' ? '없음 (성분명으로 불러)' : (dir === 'b2g' ? markStem(answer).replace(/\/(?!mark)/, '/<wbr>') : answer)) + '</b></dd>' +
+    '<dt>계열</dt><dd class="cls">' + className(cur) + '</dd><dt>용도</dt><dd>' + cur.u + '</dd></dl>' +
     '<button class="speak" id="speak">🔊 발음 듣기</button>' +
     '<div class="speakmsg" id="speakmsg" role="status"></div>' +
-    '<div class="hint">' + (dir === 'g2b' ? markStem(front) : front) + ' — 얼마나 잘 알았어?</div>' + notes.hook;
+    '<div class="hint">얼마나 잘 알았어?</div>' + notes.hook;
   $('more').innerHTML = notes.more;
   $('speak').onclick = e => { e.stopPropagation(); speak(cur.g); };
 }
