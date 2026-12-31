@@ -40,8 +40,11 @@ display:flex;flex-direction:column;align-items:center;justify-content:center;pad
 box-shadow:0 6px 22px rgba(0,0,0,.07);user-select:none}
 .cat{font-size:13px;color:var(--accent);font-weight:700;margin-bottom:12px}
 .front{font-size:36px;font-weight:800;line-height:1.25;word-break:break-word}
-.back{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:baseline;text-align:left;margin:0;font-size:21px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
-.front.sm{font-size:26px;margin-bottom:16px}
+.back{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:baseline;text-align:left;margin:0;font-size:19px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.was{font-size:19px;font-weight:700}
+.lbl{color:var(--muted);font-size:14px;margin-top:14px}
+.front.none{font-size:22px}
+.front+.back{margin-top:18px}
 .back dt{color:var(--muted);font-size:14px;white-space:nowrap}
 .back dd{margin:0}
 .back .cls{color:var(--accent);font-weight:700}
@@ -349,8 +352,10 @@ function flip(){
   const answer = dir === 'g2b' ? cur.b : cur.g;
   const notes = notesFor(cur);
   $('card').innerHTML = '<div class="cat">' + cur.cat + '</div>' +
-    '<div class="front sm">' + (dir === 'g2b' ? markStem(front) : front) + '</div>' +
-    '<dl class="back"><dt>' + (dir === 'g2b' ? '상품명' : '성분명') + '</dt><dd><b>' + (answer === '—' ? '없음 (성분명으로 불러)' : (dir === 'b2g' ? markStem(answer).replace(/\/(?!mark)/, '/<wbr>') : answer)) + '</b></dd>' +
+    '<div class="was">' + (dir === 'g2b' ? markStem(front) : front) + '</div>' +
+    '<div class="lbl">' + (dir === 'g2b' ? '상품명' : '성분명') + '</div>' +
+    '<div class="front' + (answer === '—' ? ' none' : '') + '">' + (answer === '—' ? '없음 (성분명으로 불러)' : (dir === 'b2g' ? markStem(answer) : answer).replace(/\/(?!mark)/, '/<wbr>')) + '</div>' +
+    '<dl class="back">' +
     '<dt>계열</dt><dd class="cls">' + className(cur) + '</dd><dt>용도</dt><dd>' + cur.u + '</dd></dl>' +
     '<button class="speak" id="speak">🔊 발음 듣기</button>' +
     '<div class="speakmsg" id="speakmsg" role="status"></div>' +
